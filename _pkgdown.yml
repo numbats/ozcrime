@@ -1,0 +1,26 @@
+url: https://numbats.github.io/ozcrime/
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    navbar-light-bg: "#ded9d0"
+    navbar-dark-bg: "#2b2824"
+    navbar-dark-color: "#ffffff"
+    link-color: "#212430"
+    base_font: {google: "IBM Plex Sans"}
+    heading_font: {google: "IBM Plex Sans"}
+
+navbar:
+  structure:
+    right:
+    - search
+    - github
+    - lightswitch
+  components:
+    reference:
+      text: Reference
+      href: reference/index.html
+    search:
+      search: []
+
+
