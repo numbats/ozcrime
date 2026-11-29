@@ -61,9 +61,27 @@ Several record breaks in series for individual states.
 \examples{
 offenders
 show_notes(offenders)
+\dontshow{if (requireNamespace("dplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+library(dplyr, warn.conflicts = FALSE)
 # Australian totals
-aus <- subset(offenders, sex == "Persons" & offence == "Total")
-aggregate(number ~ year, data = aus, FUN = sum)
+offenders |>
+  filter(sex == "Persons", offence == "Total") |>
+  summarise(number = sum(number), .by = year)
+\dontshow{\}) # examplesIf}
+\dontshow{if (requireNamespace("dplyr", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+library(ggplot2)
+# Offending rates by state (log scale)
+offenders |>
+  filter(sex == "Persons", offence == "Total") |>
+  ggplot(aes(year, rate, colour = state)) +
+  geom_line() +
+  scale_y_log10() +
+  labs(
+    x = "Financial year (starting)",
+    y = "Offenders per 100,000 (log scale)",
+    colour = NULL
+  )
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=show_notes]{show_notes()}} for the footnotes, and \link{abs_table} for the class.

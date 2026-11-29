@@ -30,7 +30,7 @@ Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
 Depends: 
-    R (>= 3.5)
+    R (>= 4.1)
 LazyData: true
 Imports:
     S7,

@@ -49,7 +49,22 @@ the rows and columns each applies to: see \code{show_notes(offenders_age)}.
 \examples{
 offenders_age
 show_notes(offenders_age)
-subset(offenders_age, sex == "Persons" & year == 2024)
+\dontshow{if (requireNamespace("dplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+library(dplyr, warn.conflicts = FALSE)
+offenders_age |>
+  filter(sex == "Persons", year == 2024)
+\dontshow{\}) # examplesIf}
+\dontshow{if (requireNamespace("dplyr", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+library(ggplot2)
+# Age profile of offending rates, by year
+offenders_age |>
+  filter(sex != "Persons", age != "Total") |>
+  ggplot(aes(age, rate, group = year, colour = year)) +
+  geom_line() +
+  facet_wrap(~sex) +
+  labs(x = "Age group", y = "Offenders per 100,000", colour = "Year") +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=show_notes]{show_notes()}} for the footnotes, and \link{abs_table} for the class.

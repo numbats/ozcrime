@@ -54,9 +54,25 @@
 #' @examples
 #' offenders
 #' show_notes(offenders)
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE)
+#' library(dplyr, warn.conflicts = FALSE)
 #' # Australian totals
-#' aus <- subset(offenders, sex == "Persons" & offence == "Total")
-#' aggregate(number ~ year, data = aus, FUN = sum)
+#' offenders |>
+#'   filter(sex == "Persons", offence == "Total") |>
+#'   summarise(number = sum(number), .by = year)
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)
+#' library(ggplot2)
+#' # Offending rates by state (log scale)
+#' offenders |>
+#'   filter(sex == "Persons", offence == "Total") |>
+#'   ggplot(aes(year, rate, colour = state)) +
+#'   geom_line() +
+#'   scale_y_log10() +
+#'   labs(
+#'     x = "Financial year (starting)",
+#'     y = "Offenders per 100,000 (log scale)",
+#'     colour = NULL
+#'   )
 "offenders"
 
 #' Offenders by age and sex, Australia
@@ -103,7 +119,20 @@
 #' @examples
 #' offenders_age
 #' show_notes(offenders_age)
-#' subset(offenders_age, sex == "Persons" & year == 2024)
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE)
+#' library(dplyr, warn.conflicts = FALSE)
+#' offenders_age |>
+#'   filter(sex == "Persons", year == 2024)
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)
+#' library(ggplot2)
+#' # Age profile of offending rates, by year
+#' offenders_age |>
+#'   filter(sex != "Persons", age != "Total") |>
+#'   ggplot(aes(age, rate, group = year, colour = year)) +
+#'   geom_line() +
+#'   facet_wrap(~sex) +
+#'   labs(x = "Age group", y = "Offenders per 100,000", colour = "Year") +
+#'   theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
 "offenders_age"
 
 #' Offenders by principal offence and age, Australia
@@ -154,5 +183,21 @@
 #' @examples
 #' offenders_age_offence
 #' show_notes(offenders_age_offence)
-#' subset(offenders_age_offence, year == 2024 & offence == "Theft")
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE)
+#' library(dplyr, warn.conflicts = FALSE)
+#' offenders_age_offence |>
+#'   filter(year == 2024, offence == "Theft")
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)
+#' library(ggplot2)
+#' # Age profile of offending rates for each offence, 2024-25
+#' offenders_age_offence |>
+#'   filter(year == 2024, age != "Total") |>
+#'   ggplot(aes(age, rate, group = offence)) +
+#'   geom_line() +
+#'   facet_wrap(~offence, scales = "free_y", labeller = label_wrap_gen(25)) +
+#'   labs(x = "Age group", y = "Offenders per 100,000") +
+#'   theme(
+#'     axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+#'     strip.text = element_text(size = 7)
+#'   )
 "offenders_age_offence"
