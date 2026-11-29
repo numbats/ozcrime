@@ -10,3 +10,6 @@ Config/roxygen2/version: 8.1.0
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
+Depends: 
+    R (>= 3.5)
+LazyData: true
