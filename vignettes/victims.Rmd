@@ -1,0 +1,133 @@
+---
+title: "Victims in Australia"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Victims in Australia}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| include: false
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  out.width = "100%"
+)
+```
+
+```{r}
+#| label: setup
+#| message: false
+
+library(ozcrime)
+library(dplyr)
+library(ggplot2)
+```
+
+The `victims` data give the number of victims of six selected offences recorded by police each calendar year from 2018 to 2025, by state, sex and age at report.
+Each year comes from a separate ABS release, and the labels change between releases: the 2018 offence names are in capitals, two offences were renamed in 2025, and the age groups changed in 2021 (see `?victims`).
+
+## Offence names
+
+The offences are the same in every year, so their names can be made consistent.
+Here they all get their 2025 names.
+Filtering to `age == "Total"` collapses the age groups: it includes victims with an unknown age, whereas summing the age rows would count the subtotals ("Under 18 years" and "18 years and over") twice.
+
+```{r}
+#| label: offence-names
+
+offence_2025 <- function(offence) {
+  offence <- paste0(substr(offence, 1, 1), tolower(substring(offence, 2)))
+  case_when(
+    offence == "Homicide and related offences" ~ "Homicide",
+    offence == "Blackmail/extortion" ~ "Blackmail/other extortion",
+    .default = offence
+  )
+}
+
+victims_total <- victims |>
+  filter(sex == "Persons", age == "Total") |>
+  mutate(offence = offence_2025(offence))
+```
+
+## Victims over time
+
+Sexual assault victimisation rates rose in every state between 2018 and 2025, and tripled in Tasmania.
+Summed over states, the number of sexual assault victims rose by half, from about 26,300 to 39,700.
+Recorded blackmail and extortion jumped in New South Wales, from 134 victims in 2021 to 1,868 in 2023.
+The Northern Territory has had the highest assault rate every year, at 2.3 to 3.1 times the next highest.
+Its robbery rate was close to other states' until 2020, but since 2021 it has been 2 to 4 times the next highest (it wasn't published for 2023).
+Assault is not published for Victoria in any year, or for Queensland before 2022, when Queensland changed how it records assaults.
+
+```{r}
+#| label: offence-trends
+#| fig.height: 7
+#| warning: false
+
+ggplot(victims_total, aes(year, rate, colour = state)) +
+  geom_line() +
+  facet_wrap(~offence, scales = "free_y", ncol = 2) +
+  labs(x = "Year", y = "Victims per 100,000", colour = NULL)
+```
+
+## Age at report
+
+The age groups have been the same since 2021.
+In almost every state and year since then, sexual assault victimisation rates have been highest at ages 10--17, for both sexes.
+Assault rates usually peak later: at 18--24 for females, and at 18--24 or 25--34 for males.
+
+```{r}
+#| label: age-profile
+#| fig.height: 7
+#| warning: false
+
+victims |>
+  filter(
+    year == 2025,
+    offence %in% c("Assault", "Sexual assault", "Robbery"),
+    sex != "Persons",
+    !age %in% c("Under 18 years", "18 years and over", "Total")
+  ) |>
+  ggplot(aes(age, rate, colour = state, group = state)) +
+  geom_line() +
+  facet_grid(offence ~ sex, scales = "free_y") +
+  scale_x_discrete(labels = \(x) sub(" years and over", "+", sub(" years$", "", x))) +
+  labs(x = "Age at report, 2025", y = "Victims per 100,000", colour = NULL) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+```
+
+## Sex
+
+Four in five victims of sexual assault in 2025 were female, as were just over half of assault victims (in the states where assault is published).
+Most victims of homicide, robbery and blackmail were male.
+Victims whose sex wasn't recorded are left out of these shares.
+
+```{r}
+#| label: female-share
+
+victims |>
+  filter(year == 2025, age == "Total", sex != "Persons") |>
+  summarise(number = sum(number, na.rm = TRUE), .by = c(offence, sex)) |>
+  mutate(share = number / sum(number), .by = offence) |>
+  filter(sex == "Females") |>
+  ggplot(aes(share, reorder(offence, share))) +
+  geom_col() +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Female share of victims, 2025", y = NULL)
+```
+
+## Footnotes
+
+Each year's footnotes apply to that year's rows, and their ids start with the year.
+For example, the notes on the 2025 table:
+
+```{r}
+#| label: notes
+
+show_notes(victims) |>
+  filter(startsWith(id, "2025"))
+```
