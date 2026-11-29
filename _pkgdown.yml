@@ -7,8 +7,8 @@ template:
     navbar-dark-bg: "#2b2824"
     navbar-dark-color: "#ffffff"
     link-color: "#212430"
-    base_font: {google: "IBM Plex Sans"}
-    heading_font: {google: "IBM Plex Sans"}
+    base_font: {google: "Fira Sans"}
+    heading_font: {google: "Fira Sans"}
 
 navbar:
   structure:
