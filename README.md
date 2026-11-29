@@ -1,6 +1,6 @@
 
 
-# ozcrime <img src="man/figures/ozcrime-hex.png" align="right" width="139" style="padding-inline-start: 1rem;" alt="ozcrime hex sticker" />
+# ozcrime <img src="man/figures/jimjam.png" align="right" width="139" style="padding-inline-start: 1rem;" alt="ozcrime hex sticker" />
 
 **ozcrime** is an R package providing tidy Australian crime data. The
 idea grew out of [OceaniaR 2026 issue
