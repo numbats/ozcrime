@@ -104,7 +104,9 @@ show_notes(offenders_age)
 #> 7 b     Rates have been revised.                              cell  "yea… rate  
 #> 8 c     Includes offenders with an unknown age.               row   "age… NA    
 #> 9 d     Includes offenders with an unknown sex.               row   "sex… NA    
-subset(offenders_age, sex == "Persons" & year == 2024)
+library(dplyr, warn.conflicts = FALSE)
+offenders_age |>
+  filter(sex == "Persons", year == 2024)
 #> Table 5 Offenders, Age by sex, 2008–09 to 2024–25
 #> # A tibble: 14 × 5
 #>     year sex     age   number  rate
@@ -123,4 +125,13 @@ subset(offenders_age, sex == "Persons" & year == 2024)
 #> 12  2024 Persons 60-64   6980  455.
 #> 13  2024 Persons 65+     7701  162.
 #> 14  2024 Persons Total 344620 1420.
+library(ggplot2)
+# Age profile of offending rates, by year
+offenders_age |>
+  filter(sex != "Persons", age != "Total") |>
+  ggplot(aes(age, rate, group = year, colour = year)) +
+  geom_line() +
+  facet_wrap(~sex) +
+  labs(x = "Age group", y = "Offenders per 100,000", colour = "Year") +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
 ```

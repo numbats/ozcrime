@@ -123,25 +123,41 @@ show_notes(offenders)
 #>  9 NSW-a 2024–25 data by sex in New South Wales may not be c… row   "sta… NA    
 #> 10 NSW-e For New South Wales, division 02 may be overstated … row   "sta… NA    
 #> # ℹ 33 more rows
+library(dplyr, warn.conflicts = FALSE)
 # Australian totals
-aus <- subset(offenders, sex == "Persons" & offence == "Total")
-aggregate(number ~ year, data = aus, FUN = sum)
-#>    year number
-#> 1  2008 375585
-#> 2  2009 393267
-#> 3  2010 387831
-#> 4  2011 382097
-#> 5  2012 397663
-#> 6  2013 409892
-#> 7  2014 413774
-#> 8  2015 418349
-#> 9  2016 413895
-#> 10 2017 406760
-#> 11 2018 394627
-#> 12 2019 374638
-#> 13 2020 359974
-#> 14 2021 369488
-#> 15 2022 347743
-#> 16 2023 340674
-#> 17 2024 344616
+offenders |>
+  filter(sex == "Persons", offence == "Total") |>
+  summarise(number = sum(number), .by = year)
+#> # A tibble: 17 × 2
+#>     year number
+#>    <int>  <int>
+#>  1  2008 375585
+#>  2  2009 393267
+#>  3  2010 387831
+#>  4  2011 382097
+#>  5  2012 397663
+#>  6  2013 409892
+#>  7  2014 413774
+#>  8  2015 418349
+#>  9  2016 413895
+#> 10  2017 406760
+#> 11  2018 394627
+#> 12  2019 374638
+#> 13  2020 359974
+#> 14  2021 369488
+#> 15  2022 347743
+#> 16  2023 340674
+#> 17  2024 344616
+library(ggplot2)
+# Offending rates by state (log scale)
+offenders |>
+  filter(sex == "Persons", offence == "Total") |>
+  ggplot(aes(year, rate, colour = state)) +
+  geom_line() +
+  scale_y_log10() +
+  labs(
+    x = "Financial year (starting)",
+    y = "Offenders per 100,000 (log scale)",
+    colour = NULL
+  )
 ```

@@ -157,27 +157,44 @@ Several record breaks in series for individual states.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> NSW-a 2024–25 data by sex in New South Wales may not be c… row   <span style="color: #949494;">"</span>sta… <span style="color: #BB0000;">NA</span>    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> NSW-e For New South Wales, division 02 may be overstated … row   <span style="color: #949494;">"</span>sta… <span style="color: #BB0000;">NA</span>    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 33 more rows</span></span>
+<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span>, warn.conflicts <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># Australian totals</span></span></span>
-<span class="r-in"><span><span class="va">aus</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">offenders</span>, <span class="va">sex</span> <span class="op">==</span> <span class="st">"Persons"</span> <span class="op">&amp;</span> <span class="va">offence</span> <span class="op">==</span> <span class="st">"Total"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">number</span> <span class="op">~</span> <span class="va">year</span>, data <span class="op">=</span> <span class="va">aus</span>, FUN <span class="op">=</span> <span class="va">sum</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    year number</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  2008 375585</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2009 393267</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  2010 387831</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  2011 382097</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  2012 397663</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  2013 409892</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  2014 413774</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  2015 418349</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  2016 413895</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 2017 406760</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 2018 394627</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 2019 374638</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13 2020 359974</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14 2021 369488</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15 2022 347743</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16 2023 340674</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17 2024 344616</span>
+<span class="r-in"><span><span class="va">offenders</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">sex</span> <span class="op">==</span> <span class="st">"Persons"</span>, <span class="va">offence</span> <span class="op">==</span> <span class="st">"Total"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>number <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">number</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">year</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 17 × 2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     year number</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>  <span style="text-decoration: underline;">2</span>008 <span style="text-decoration: underline;">375</span>585</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>  <span style="text-decoration: underline;">2</span>009 <span style="text-decoration: underline;">393</span>267</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>  <span style="text-decoration: underline;">2</span>010 <span style="text-decoration: underline;">387</span>831</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>  <span style="text-decoration: underline;">2</span>011 <span style="text-decoration: underline;">382</span>097</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>  <span style="text-decoration: underline;">2</span>012 <span style="text-decoration: underline;">397</span>663</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>  <span style="text-decoration: underline;">2</span>013 <span style="text-decoration: underline;">409</span>892</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>  <span style="text-decoration: underline;">2</span>014 <span style="text-decoration: underline;">413</span>774</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>  <span style="text-decoration: underline;">2</span>015 <span style="text-decoration: underline;">418</span>349</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>  <span style="text-decoration: underline;">2</span>016 <span style="text-decoration: underline;">413</span>895</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>  <span style="text-decoration: underline;">2</span>017 <span style="text-decoration: underline;">406</span>760</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span>  <span style="text-decoration: underline;">2</span>018 <span style="text-decoration: underline;">394</span>627</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span>  <span style="text-decoration: underline;">2</span>019 <span style="text-decoration: underline;">374</span>638</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span>  <span style="text-decoration: underline;">2</span>020 <span style="text-decoration: underline;">359</span>974</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span>  <span style="text-decoration: underline;">2</span>021 <span style="text-decoration: underline;">369</span>488</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span>  <span style="text-decoration: underline;">2</span>022 <span style="text-decoration: underline;">347</span>743</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span>  <span style="text-decoration: underline;">2</span>023 <span style="text-decoration: underline;">340</span>674</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">17</span>  <span style="text-decoration: underline;">2</span>024 <span style="text-decoration: underline;">344</span>616</span>
+<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Offending rates by state (log scale)</span></span></span>
+<span class="r-in"><span><span class="va">offenders</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">sex</span> <span class="op">==</span> <span class="st">"Persons"</span>, <span class="va">offence</span> <span class="op">==</span> <span class="st">"Total"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">rate</span>, colour <span class="op">=</span> <span class="va">state</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    x <span class="op">=</span> <span class="st">"Financial year (starting)"</span>,</span></span>
+<span class="r-in"><span>    y <span class="op">=</span> <span class="st">"Offenders per 100,000 (log scale)"</span>,</span></span>
+<span class="r-in"><span>    colour <span class="op">=</span> <span class="cn">NULL</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-plt img"><img src="offenders-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

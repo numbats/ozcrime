@@ -112,7 +112,9 @@ show_notes(offenders_age_offence)
 #> 7 f     Excludes 1523 breach of bail.                         row   "off… NA    
 #> 8 g     Includes offenders with an unknown principal offence… row   "off… NA    
 #> 9 NA    Rate per 100,000 persons aged 10 years and over for … colu…  NA   rate  
-subset(offenders_age_offence, year == 2024 & offence == "Theft")
+library(dplyr, warn.conflicts = FALSE)
+offenders_age_offence |>
+  filter(year == 2024, offence == "Theft")
 #> Tables 3-4 Offenders and offender rate, Principal offence by age, 2023–24 to 2024–25
 #> # A tibble: 14 × 6
 #>     year age   division offence number  rate
@@ -131,4 +133,16 @@ subset(offenders_age_offence, year == 2024 & offence == "Theft")
 #> 12  2024 60-64 08       Theft      695  45.3
 #> 13  2024 65+   08       Theft      805  16.9
 #> 14  2024 Total 08       Theft    35266 145. 
+library(ggplot2)
+# Age profile of offending rates for each offence, 2024-25
+offenders_age_offence |>
+  filter(year == 2024, age != "Total") |>
+  ggplot(aes(age, rate, group = offence)) +
+  geom_line() +
+  facet_wrap(~offence, scales = "free_y", labeller = label_wrap_gen(25)) +
+  labs(x = "Age group", y = "Offenders per 100,000") +
+  theme(
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    strip.text = element_text(size = 7)
+  )
 ```
