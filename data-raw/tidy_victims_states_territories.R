@@ -1,8 +1,7 @@
-# Tidy ABS Recorded Crime - Victims, states and territories (Tables 9-16).
-# Retain Number cells only; rates and proportions can be derived separately.
-# Run from the package root with Rscript to create two CSV files in data/.
+# Tidy the Number series in ABS Recorded Crime - Victims, Table 9.
+# Run from the package root with Rscript to create package data in data/.
 # Or source this file and call tidy_victims_states() for a list of data frames.
-# Requires: readxl, xml2, dplyr, tibble.
+# Requires: readxl, xml2, tibble, usethis.
 
 victims_states_file <- file.path(
   "data-raw", "victims",
@@ -11,8 +10,7 @@ victims_states_file <- file.path(
 
 note_letters <- function(x) {
   if (is.na(x) || !nzchar(x)) return(character())
-  m <- gregexpr("\\([a-z]{1,2}\\)", x, perl = TRUE)
-  hits <- regmatches(x, m)[[1]]
+  hits <- regmatches(x, gregexpr("\\([a-z]{1,2}\\)", x, perl = TRUE))[[1]]
   if (!length(hits)) return(character())
   substring(hits, 2L, nchar(hits) - 1L)
 }
@@ -22,185 +20,146 @@ remove_notes <- function(x) {
   trimws(gsub("\\([a-z]{1,2}\\)", "", x, perl = TRUE))
 }
 
-# The hierarchy is encoded in Excel alignment styles, rather than leading spaces.
-sheet_indents <- function(path, sheet_number, nrow, ncol) {
+# Excel stores the offence hierarchy in cell alignment, not leading spaces.
+first_column_indents <- function(path, nrow) {
   styles <- xml2::read_xml(unz(path, "xl/styles.xml"))
-  xfs <- xml2::xml_find_all(styles, ".//*[local-name()='cellXfs']/*[local-name()='xf']")
+  xfs <- xml2::xml_find_all(
+    styles, ".//*[local-name()='cellXfs']/*[local-name()='xf']"
+  )
   levels <- vapply(xfs, function(x) {
-    a <- xml2::xml_find_first(x, "./*[local-name()='alignment']")
-    val <- xml2::xml_attr(a, "indent")
-    if (is.na(val)) 0L else as.integer(val)
+    alignment <- xml2::xml_find_first(x, "./*[local-name()='alignment']")
+    indent <- xml2::xml_attr(alignment, "indent")
+    if (is.na(indent)) 0L else as.integer(indent)
   }, integer(1))
-  page <- xml2::read_xml(unz(path, sprintf("xl/worksheets/sheet%d.xml", sheet_number)))
-  cells <- xml2::xml_find_all(page, ".//*[local-name()='sheetData']/*[local-name()='row']/*[local-name()='c']")
-  out <- matrix(0L, nrow, ncol)
+  page <- xml2::read_xml(unz(path, "xl/worksheets/sheet2.xml"))
+  cells <- xml2::xml_find_all(
+    page, ".//*[local-name()='sheetData']/*[local-name()='row']/*[local-name()='c'][starts-with(@r, 'A')]"
+  )
   refs <- xml2::xml_attr(cells, "r")
-  col <- vapply(gsub("[0-9]", "", refs), function(s) {
-    v <- utf8ToInt(s) - utf8ToInt("A") + 1L
-    Reduce(function(a, b) a * 26L + b, v, init = 0L)
-  }, integer(1))
-  row <- as.integer(gsub("[A-Z]", "", refs))
-  style <- xml2::xml_attr(cells, "s")
-  style[is.na(style)] <- "0"
-  ok <- row <= nrow & col <= ncol
-  out[cbind(row[ok], col[ok])] <- levels[as.integer(style[ok]) + 1L]
+  cells <- cells[grepl("^A[0-9]+$", refs)]
+  rows <- as.integer(sub("^A", "", refs[grepl("^A[0-9]+$", refs)]))
+  styles <- xml2::xml_attr(cells, "s")
+  styles[is.na(styles)] <- "0"
+  out <- integer(nrow)
+  valid <- rows <= nrow
+  out[rows[valid]] <- levels[as.integer(styles[valid]) + 1L]
   out
 }
 
-state_names <- c(
-  NSW = "New South Wales", "Vic." = "Victoria", Qld = "Queensland",
-  SA = "South Australia", WA = "Western Australia", "Tas." = "Tasmania",
-  NT = "Northern Territory", ACT = "Australian Capital Territory"
-)
-
 tidy_victims_states <- function(path = victims_states_file) {
   stopifnot(file.exists(path))
-  sheets <- paste("Table", 9:16)
-  data_parts <- vector("list", length(sheets))
-  footnote_parts <- vector("list", length(sheets))
+  raw <- as.matrix(readxl::read_excel(
+    path, sheet = "Table 9", col_names = FALSE,
+    col_types = "text", .name_repair = "minimal"
+  ))
+  foot_start <- match("Footnotes", raw[, 1])
+  if (is.na(foot_start)) stop("Footnotes marker absent in Table 9")
+  indents <- first_column_indents(path, nrow(raw))
 
-  for (k in seq_along(sheets)) {
-    sheet <- sheets[k]
-    table_no <- 8L + k
-    raw <- readxl::read_excel(path, sheet = sheet, col_names = FALSE,
-                              col_types = "text", .name_repair = "minimal")
-    raw <- as.matrix(raw)
-    indents <- sheet_indents(path, k + 1L, nrow(raw), ncol(raw))
-    foot_start <- match("Footnotes", raw[, 1])
-    if (is.na(foot_start)) stop("Footnotes marker absent in ", sheet)
-    metric_starts <- which(!is.na(raw[4, ]))
-    number_end_col <- if (length(metric_starts) > 1L)
-      metric_starts[2L] - 1L else ncol(raw)
+  definition_text <- raw[seq.int(foot_start + 1L, nrow(raw)), 1]
+  definition_text <- definition_text[
+    !is.na(definition_text) & grepl("^\\s*\\([a-z]{1,2}\\)", definition_text)
+  ]
+  definitions <- stats::setNames(
+    sub("^\\s*\\([a-z]{1,2}\\)\\s*", "", definition_text),
+    sub("^\\s*\\(([a-z]{1,2})\\).*", "\\1", definition_text)
+  )
 
-    # Parse lettered definitions below the Footnotes marker. Other prose there
-    # is contextual information, not a lettered footnote.
-    note_rows <- seq.int(foot_start + 1L, nrow(raw))
-    defs <- raw[note_rows, 1]
-    is_def <- !is.na(defs) & grepl("^\\s*\\([a-z]{1,2}\\)", defs)
-    def_text <- defs[is_def]
-    letters <- sub("^\\s*\\(([a-z]{1,2})\\).*", "\\1", def_text)
-    definitions <- sub("^\\s*\\([a-z]{1,2}\\)\\s*", "", def_text)
-    definition_map <- stats::setNames(definitions, letters)
+  # Build the data and retain source positions internally for the footnote map.
+  data_rows <- list()
+  source_rows <- integer()
+  source_columns <- integer()
+  state_rows <- integer()
+  levels <- integer()
+  state <- NA_character_
+  state_row <- NA_integer_
+  division <- NA_character_
 
-    # Each identifier points to the exact worksheet position where it appears.
-    # Include np/na cells so no source missingness code is lost from numeric data.
-    notes <- list()
-    if (table_no != 10L) for (r in seq_len(foot_start - 1L))
-      for (c in seq_len(number_end_col)) {
-      cell <- raw[r, c]
-      for (letter in unique(note_letters(cell))) {
-        notes[[length(notes) + 1L]] <- tibble::tibble(
-          worksheet_index = k + 1L, row = r, column = c,
-          letter = letter, definition = unname(definition_map[letter])
-        )
-      }
-      if (!is.na(cell) && cell %in% c("np", "na")) {
-        notes[[length(notes) + 1L]] <- tibble::tibble(
-          worksheet_index = k + 1L, row = r, column = c,
-          letter = cell,
-          definition = if (cell == "np") "not published" else "not applicable"
-        )
-      }
+  for (r in seq.int(6L, foot_start - 1L)) {
+    label <- raw[r, 1]
+    if (is.na(label) && !is.na(raw[r, 2])) {
+      state <- remove_notes(raw[r, 2])
+      state_row <- r
+      next
     }
-    footnote_parts[[k]] <- dplyr::bind_rows(notes)
+    if (is.na(label)) next
+    level <- indents[r]
+    if (level == 0L) division <- remove_notes(label)
+    subdivision <- if (level > 0L) remove_notes(label) else NA_character_
 
-    if (table_no == 10L) next
-    time_columns <- table_no %in% c(9L, 10L, 15L)
-    section_is_state <- table_no %in% c(9L, 10L, 15L)
-    row_dimension <- switch(as.character(table_no),
-      "9" = "division", "10" = "division", "11" = "age_at_report",
-      "12" = "location", "13" = "weapon_use", "14" = "outcome_of_investigation",
-      "15" = "time_to_report", "16" = "age_at_incident")
-    state <- division <- subdivision <- sex <- NA_character_
-    stack <- character()
-    rows <- list()
-
-    for (r in seq.int(6L, foot_start - 1L)) {
-      a <- raw[r, 1]
-      b <- raw[r, 2]
-      values <- raw[r, -1]
-      has_values <- any(!is.na(values) & grepl("^(?:[0-9]|np$|na$|\\.\\.$|\\*+$)",
-                                               values, ignore.case = TRUE))
-
-      # Section names are in B and all data columns are empty.
-      if (is.na(a) && !is.na(b) && !has_values) {
-        if (section_is_state) {
-          state <- remove_notes(b)
-          sex <- NA_character_
-        } else {
-          section_division <- remove_notes(b)
-          if (grepl("^(Armed robbery|Unarmed robbery)$", section_division)) {
-            division <- "Robbery"
-            subdivision <- section_division
-          } else if (grepl("^Burglary - ", section_division)) {
-            division <- "Burglary"
-            subdivision <- sub("^Burglary - ", "", section_division)
-          } else {
-            division <- section_division
-            subdivision <- NA_character_
-          }
-          sex <- NA_character_
-        }
-        stack <- character()
-        next
+    for (c in seq.int(2L, ncol(raw))) {
+      value <- raw[r, c]
+      if (is.na(value) || !nzchar(value)) next
+      year <- as.integer(remove_notes(raw[5, c]))
+      count <- suppressWarnings(as.numeric(value))
+      if (is.na(count) && !value %in% c("np", "na")) {
+        stop("Unexpected value at Table 9 row ", r, ", column ", c)
       }
-      if (is.na(a)) next
-      label <- remove_notes(a)
-      if (table_no %in% c(11L, 15L, 16L) &&
-          label %in% c("Males", "Females", "Persons") && !has_values) {
-        sex <- label
-        stack <- character()
-        next
-      }
-      if (!has_values) next
-
-      level <- indents[r, 1] + 1L
-      if (length(stack) >= level) stack <- stack[seq_len(level - 1L)]
-      stack[level] <- label
-      if (table_no %in% c(9L, 10L)) {
-        division <- stack[1]
-        subdivision <- if (level > 1L) label else NA_character_
-      }
-      if (table_no %in% c(15L, 16L)) {
-        division <- "Sexual assault"
-        subdivision <- NA_character_
-      }
-
-      for (c in seq.int(2L, ncol(raw))) {
-        if (c > number_end_col) next
-        v <- raw[r, c]
-        if (is.na(v) || !nzchar(v)) next
-        head <- raw[5, c]
-        if (is.na(head)) next
-        if (time_columns) {
-          year <- as.integer(remove_notes(head))
-        } else {
-          year <- 2025L
-          state <- unname(state_names[remove_notes(head)])
-          if (is.na(state)) stop("Unknown state header in ", sheet, ": ", head)
-        }
-        rows[[length(rows) + 1L]] <- tibble::tibble(
-          year = year, state = state, division = division,
-          subdivision = subdivision, sex = sex,
-          row_dimension = row_dimension, category = label,
-          count_of_crime = suppressWarnings(as.numeric(v))
-        )
-      }
+      data_rows[[length(data_rows) + 1L]] <- tibble::tibble(
+        year = year, state = state, division = division,
+        subdivision = subdivision, count_of_crime = count
+      )
+      source_rows <- c(source_rows, r)
+      source_columns <- c(source_columns, c)
+      state_rows <- c(state_rows, state_row)
+      levels <- c(levels, level)
     }
-    data_parts[[k]] <- dplyr::bind_rows(rows)
   }
-  list(data = dplyr::bind_rows(data_parts),
-       footnotes = dplyr::bind_rows(footnote_parts))
+  data <- do.call(rbind, data_rows)
+
+  # Coordinates below refer to the tidy data frame: 1-based data rows and
+  # 1-based columns, excluding the CSV header. Header and row notes expand to
+  # every output cell they qualify. np/na entries preserve missingness codes.
+  footnote_rows <- list()
+  add_note <- function(identifier, definition, matching_rows, column) {
+    if (is.na(definition) || !length(matching_rows)) return(invisible(NULL))
+    footnote_rows[[length(footnote_rows) + 1L]] <<- tibble::tibble(
+      footnote_letter = rep(identifier, length(matching_rows)),
+      definition = rep(definition, length(matching_rows)),
+      row = matching_rows,
+      column = rep(column, length(matching_rows))
+    )
+    invisible(NULL)
+  }
+
+  for (r in seq_len(foot_start - 1L)) for (c in seq_len(ncol(raw))) {
+    cell <- raw[r, c]
+    letters <- unique(note_letters(cell))
+    if (!length(letters) && (is.na(cell) || !cell %in% c("np", "na"))) next
+
+    if (r == 5L && c >= 2L) {
+      affected <- which(source_columns == c)
+      output_column <- 1L                  # year
+    } else if (r >= 6L && c == 2L && is.na(raw[r, 1])) {
+      affected <- which(state_rows == r)
+      output_column <- 2L                  # state
+    } else if (r >= 6L && c == 1L) {
+      affected <- which(source_rows == r)
+      output_column <- if (indents[r] > 0L) 4L else 3L
+    } else if (r >= 6L && c >= 2L) {
+      affected <- which(source_rows == r & source_columns == c)
+      output_column <- 5L                  # count_of_crime
+    } else {
+      next
+    }
+    for (letter in letters) {
+      add_note(letter, unname(definitions[letter]), affected, output_column)
+    }
+    if (!is.na(cell) && cell %in% c("np", "na")) {
+      meaning <- if (cell == "np") "not published" else "not applicable"
+      add_note(cell, meaning, affected, output_column)
+    }
+  }
+  footnotes <- do.call(rbind, footnote_rows)
+  list(data = data, footnotes = footnotes)
 }
 
-write_victims_states <- function(path = victims_states_file, output_dir = "data") {
+write_victims_states <- function(path = victims_states_file) {
   result <- tidy_victims_states(path)
-  dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-  utils::write.csv(result$data, file.path(output_dir, "victims_states_data.csv"),
-                   row.names = FALSE, na = "")
-  utils::write.csv(result$footnotes,
-                   file.path(output_dir, "victims_states_footnotes.csv"),
-                   row.names = FALSE, na = "")
+  victims_states_data <- result$data
+  victims_states_footnotes <- result$footnotes
+  usethis::use_data(victims_states_data, victims_states_footnotes,
+                    overwrite = TRUE)
   invisible(result)
 }
 
