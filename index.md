@@ -1,4 +1,4 @@
-# ozcrime ![ozcrime hex sticker](reference/figures/ozcrime-hex.png)
+# ozcrime ![ozcrime hex sticker](reference/figures/jimjam.png)
 
 **ozcrime** is an R package providing tidy Australian crime data. The
 idea grew out of [OceaniaR 2026 issue
