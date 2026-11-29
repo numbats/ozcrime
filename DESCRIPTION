@@ -37,5 +37,10 @@ Imports:
     tibble
 Suggests:
     dplyr,
+    ggplot2,
+    knitr,
+    rmarkdown,
+    scales,
     testthat (>= 3.0.0)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
