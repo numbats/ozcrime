@@ -175,6 +175,8 @@ tidy_victims_age <- function(year) {
     select(year, state, offence, sex, age, number, rate)
 }
 
+read_victims_age(2025)
+
 # The footnotes between the table and the copyright line, with their letter.
 # Notes without a letter, such as "np = not published", have id NA. The 2018
 # and 2019 tables have no footnotes.
@@ -213,15 +215,52 @@ year_notes <- function(year) {
     )
 }
 
-data <- map(years, tidy_victims_age) |>
-  list_rbind()
-stopifnot(!anyDuplicated(select(data, year, state, offence, sex, age)))
+relabel_age <- function(x) {
+  x <- sub(" years and over$", "+", x)
+  x <- sub(" and over$", "+", x)
+  x <- sub(" years$", "", x)
+  x <- sub("Under 18", "0-17", x)
+  gsub("–", "-", x)
+}
 
-victims <- abs_table(
-  data,
-  title = "Victims, Age at report by selected offences and sex, States and territories, 2018–2025",
+age_levels <- c(
+  "0-9",
+  "10-14",
+  "15-19",
+  "20-24",
+  "25-34",
+  "35-44",
+  "45-54",
+  "55-64",
+  "0-19",
+  "20-34",
+  "35-54",
+  "55+",
+  "65+",
+  "Total"
+)
+
+victims_age_offence_sex_state_raw <- map(years, tidy_victims_age) |>
+  list_rbind() |>
+  mutate(
+    age = relabel_age(age),
+    age = factor(age, ),
+    offence = str_to_sentence(offence)
+  )
+
+unique(victims_age_offence_sex_state_raw$age) |> sort()
+
+stopifnot(
+  !anyDuplicated(select(victims_data_raw, year, state, offence, sex, age))
+)
+
+
+victims_age_offence_sex_state <- abs_table(
+  victims_data,
+  title = "Table 11, Victims, Age at report by selected offences and sex, States and territories, 2018–2025",
   source = "Recorded Crime – Victims, 2018 to 2025: Table 7 (2018 and 2019) and Table 11 (2020 to 2025) of spreadsheet 2",
   notes = map(years, year_notes) |> list_rbind()
 )
+
 
 usethis::use_data(victims, overwrite = TRUE)
