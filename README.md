@@ -7,9 +7,9 @@ idea grew out of [OceaniaR 2026 issue
 \#11](https://github.com/StatSocAus/oceaniar-2026/issues/11).
 
 The package contains datasets from the Australian Bureau of Statistics
-(ABS) publication *Recorded Crime – Offenders, 2024–25*, and lookup
-tables for the Australian and New Zealand Standard Offence
-Classification (ANZSOC).
+(ABS) publications *Recorded Crime – Offenders, 2024–25* and *Recorded
+Crime – Victims* (2018 to 2025), and lookup tables for the Australian
+and New Zealand Standard Offence Classification (ANZSOC).
 
 ## Installation
 
@@ -27,14 +27,15 @@ pak::pak("numbats/ozcrime")
 | `offenders` | Offenders by principal offence, sex and state, 2008–09 to 2024–25 |
 | `offenders_age` | Offenders by age and sex, Australia, 2008–09 to 2024–25 |
 | `offenders_age_offence` | Offenders by principal offence and age, Australia, 2023–24 and 2024–25 |
+| `victims` | Victims by age at report, sex, offence and state, 2018 to 2025 |
 | `anzsoc_codes_2023` | ANZSOC 2023 offence codes, with concordant 2011 codes |
 | `anzsoc_codes_2011` | ANZSOC 2011 offence codes, with concordant 2023 codes |
 
 ## ABS tables with footnotes
 
-The offenders datasets are `abs_table` objects: tibbles that also carry
-the title, source and footnotes of the original ABS table. Each footnote
-records the rows and columns it applies to.
+The offenders and victims datasets are `abs_table` objects: tibbles that
+also carry the title, source and footnotes of the original ABS table.
+Each footnote records the rows and columns it applies to.
 
 ``` r
 library(ozcrime)
