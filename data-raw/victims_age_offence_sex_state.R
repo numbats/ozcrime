@@ -61,7 +61,7 @@ age_levels <- c(
 # Each offence block starts with a row holding only the offence in x2, and
 # each sex block with a row holding only the sex in x1; the other rows are age
 # groups. "np" (not published) becomes NA.
-tidy_victims_age <- function(raw) {
+rectangle_victims_age <- function(raw) {
   sex_labels <- c("Males", "Females", "Persons")
 
   states <- c(
@@ -123,14 +123,28 @@ tidy_victims_age <- function(raw) {
       offence,
       sex,
       age,
+      label,
       number,
       rate
     ) |>
-    select(
-      -label
-    ) |>
-    filter(
-      age != "18+"
+    filter_out(
+      when_any(
+        # homicide, remove: 18+
+        offence == "Homicide" & age == "18+",
+        # assault, remove: under 18, 18+
+        offence == "Assault" & age == "18+",
+        offence == "Assault" & age == "0-17",
+        # sexual assault, remove: Under 18, 18+
+        offence == "Sexual assault" & age == "0-17",
+        offence == "Sexual assault" & age == "18+",
+        # kidnapping, KEEP: under 18, remove: 18+
+        offence == "Kidnapping/abduction" & age == "18+",
+        # Robbery, remove: under 18, 18+
+        offence == "Robbery" & age == "0-17",
+        offence == "Robbery" & age == "18+",
+        # blackmail, remove: 18+
+        offence == "Blackmail/other extortion" & age == "18+"
+      )
     )
 }
 
@@ -174,7 +188,11 @@ tidy_victims_age_notes <- function(notes) {
 
 table_11 <- victims$`Table 11`
 
-victims_table_11 <- tidy_victims_age(table_11)
+victims_table_11 <- rectangle_victims_age(table_11)
+
+## need to get rid of the overlapping categories
+unique(victims_table_11$offence)
+levels(victims_table_11$age)
 
 victims_age_offence_sex_state <- abs_table(
   tidy_victims_table_11,
