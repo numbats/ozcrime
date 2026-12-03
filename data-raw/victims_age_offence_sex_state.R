@@ -61,9 +61,7 @@ age_levels <- c(
 # Each offence block starts with a row holding only the offence in x2, and
 # each sex block with a row holding only the sex in x1; the other rows are age
 # groups. "np" (not published) becomes NA.
-tidy_victims_age <- function(
-  raw
-) {
+tidy_victims_age <- function(raw) {
   sex_labels <- c("Males", "Females", "Persons")
 
   states <- c(
@@ -130,6 +128,9 @@ tidy_victims_age <- function(
     ) |>
     select(
       -label
+    ) |>
+    filter(
+      age != "18+"
     )
 }
 
@@ -171,32 +172,9 @@ tidy_victims_age_notes <- function(notes) {
     select(id, text, scope, row, column)
 }
 
-# ANZSOC 2023 division of each offence. The offence names don't match the
-# division names in anzsoc_codes_2023, so the link comes from "Data collection
-# > Scope" in the ABS methodology:
-# https://www.abs.gov.au/methodologies/recorded-crime-victims-methodology/2025
-# Robbery (subdivision 051) and blackmail/other extortion (052) share division
-# 05, sexual assault is subdivisions 031 and 032, kidnapping/abduction is 042,
-# and homicide excludes driving causing death (0132). These are 2023 codes:
-# the `division` column of `offenders` uses ANZSOC 2011.
-offence_division_2023 <- tribble(
-  ~offence                    , ~division_2023 ,
-  "Homicide"                  , "01"           ,
-  "Assault"                   , "02"           ,
-  "Sexual assault"            , "03"           ,
-  "Kidnapping/abduction"      , "04"           ,
-  "Robbery"                   , "05"           ,
-  "Blackmail/other extortion" , "05"
-)
-
 table_11 <- victims$`Table 11`
 
-tidy_victims_table_11 <- tidy_victims_age(table_11) |>
-  left_join(offence_division_2023, by = "offence") |>
-  relocate(division_2023, .before = offence) |>
-  filter(
-    age != "18+"
-  )
+victims_table_11 <- tidy_victims_age(table_11)
 
 victims_age_offence_sex_state <- abs_table(
   tidy_victims_table_11,
@@ -216,4 +194,42 @@ stopifnot(
   ))
 )
 
-victims_age_offence_sex_state
+## need to add ANZSOC codes later - here is some code on this
+
+# ANZSOC 2023 division of each offence.
+# These names don't quite match division names in anzsoc_codes_2023
+# The link comes from "Data collection Scope" in the ABS methodology:
+# https://www.abs.gov.au/methodologies/recorded-crime-victims-methodology/2025
+# Robbery (subdivision 051) and blackmail/other extortion (052) share division
+# 05
+# sexual assault is subdivisions 031 and 032
+# kidnapping/abduction is 042,
+# homicide excludes driving causing death (0132).
+# These are 2023 codes:
+# the `division` column of `offenders` uses ANZSOC 2011.
+
+# These are to match ones from mine were:
+offence_division_2023 <- c(
+  "homicide" = "01",
+  "murder" = "01",
+  "manslaughter" = "01",
+  "attempted murder" = "01",
+  "assault" = "02",
+  "sexual assault" = "03",
+  # "sexual assault" = c("031", "032"),
+  "kidnapping/abduction" = "042",
+  "robbery" = "051",
+  "unarmed robbery" = "051",
+  "armed robbery" = "051",
+  "blackmail/other extortion" = "052",
+  "burglary" = "06",
+  # "motor vehicle theft" = c("0711", "0712"),
+  "motor vehicle theft" = "071",
+  "other theft" = c("0713", "0720", "0730", "0792", "0799")
+)
+## anszoc codes do not match?
+unique(victims_table_11$offence)
+anzsoc_codes_2023
+victims_anszoc <- victims_table_11 |>
+  left_join(offence_division_2023, by = "offence") |>
+  relocate(division_2023, .before = offence)
