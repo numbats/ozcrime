@@ -22,8 +22,7 @@ Description: Tidy datasets of Australian crime statistics
     Includes offender counts and rates by principal offence, sex,
     age and state or territory, and victim counts and available rates
     by offence and state or territory. The statistical datasets are tibbles
-    that keep their title and source; offender datasets also retain the
-    footnotes of the original ABS tables.
+    that keep their title, source and footnotes from the original ABS tables.
     Also includes lookup tables for the Australian and New Zealand Standard
     Offence Classification (ANZSOC), 2011 and 2023, with concordances
     between them.

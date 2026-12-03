@@ -24,12 +24,16 @@
 #' kidnapping/abduction. Other Table 9 offence categories have no rate in
 #' this dataset. Rates are published to one decimal place. The ABS randomly
 #' adjusts cells to protect confidentiality, so components may not sum to
-#' division totals. The source tables also contain footnotes on breaks in
-#' series and differences in state reporting practices; consult them when
-#' comparing years or jurisdictions. The table's title and source are stored
-#' with the data; the footnotes are not included.
+#' division totals. Footnotes from both source tables are stored with the
+#' data, together with the rows and columns each applies to: see
+#' `show_notes(victims_state)`. Shared notes use their Table 9 marker; a
+#' rate-only note uses an id prefixed with `rate-`. Table 9 footnote (r) has no
+#' visible marker in the workbook and is attached to Victoria's burglary rows
+#' based on its text. Table 10 places a Victoria extraction note on the Assault
+#' row although its text mentions sexual assault; its source location is
+#' retained. Consult the notes when comparing years or jurisdictions.
 #'
-#' @seealso [abs_table] for the class and its print method.
+#' @seealso [show_notes()] for the footnotes, and [abs_table] for the class.
 #'
 #' @source Australian Bureau of Statistics, *Recorded Crime - Victims, 2025*,
 #'   Tables 9 and 10 (data cube "2. Victims of crime, states and territories").
@@ -37,5 +41,6 @@
 #'
 #' @examples
 #' victims_state
+#' show_notes(victims_state)
 #' subset(victims_state, year == 2025 & state == "Victoria")
 "victims_state"

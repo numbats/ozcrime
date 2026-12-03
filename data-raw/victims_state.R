@@ -46,6 +46,87 @@ victims_state_indents <- function(path, sheet, n_rows) {
   result
 }
 
+# Keep the source wording and the location of each lettered marker, then
+# translate sheet locations into conditions on the tidy columns. As with the
+# offenders tables, one footnote can have several locations.
+victims_state_notes <- function(raw, sheet, value, indent, footnotes) {
+  footer <- raw[(footnotes + 1L):nrow(raw), 1]
+  footer <- footer[!is.na(footer) & !grepl("^©", footer)]
+  lead <- "^\\(([a-z]{1,2})\\)"
+  labelled <- grepl(lead, footer)
+  notes <- tibble::tibble(
+    id = ifelse(labelled, sub(paste0(lead, ".*"), "\\1", footer), NA_character_),
+    text = trimws(sub(lead, "", footer))
+  )
+  ids <- notes$id[!is.na(notes$id)]
+  strip_notes <- function(x) trimws(gsub("\\s*\\([a-z]{1,2}\\)", "", x))
+  markers <- function(x) {
+    found <- regmatches(x, gregexpr("\\(([a-z]{1,2})\\)", x))[[1]]
+    intersect(gsub("[()]", "", found), ids)
+  }
+  locations <- list()
+  add_location <- function(ids, row = NA_character_, column = NA_character_) {
+    for (id in ids) {
+      locations[[length(locations) + 1L]] <<- tibble::tibble(id, row, column)
+    }
+  }
+
+  # Table 10 marks its title with the rate definition. Calendar-year markers
+  # apply to that year's measure; state headings apply to all offences there.
+  # Its Victoria extraction note (o) is on Assault although the text mentions
+  # sexual assault; retain the workbook's marker location.
+  add_location(markers(raw[2, 1]), column = value)
+  for (c in 2:ncol(raw)) {
+    add_location(markers(raw[5, c]),
+      row = paste("year ==", strip_notes(raw[5, c])), column = value)
+  }
+  state <- division <- NA_character_
+  for (r in 6:(footnotes - 1L)) {
+    label <- raw[r, 1]
+    if (is.na(label) && !is.na(raw[r, 2])) {
+      state <- strip_notes(raw[r, 2])
+      add_location(markers(raw[r, 2]), row = sprintf('state == "%s"', state),
+        column = value)
+      next
+    }
+    if (is.na(label)) next
+    label <- strip_notes(label)
+    if (indent[r] == 0L) division <- label
+    offence <- if (indent[r] > 0L) {
+      sprintf('division == "%s" & !is.na(subdivision) & subdivision == "%s"', division, label)
+    } else {
+      sprintf('division == "%s"', division)
+    }
+    add_location(markers(raw[r, 1]),
+      row = sprintf('state == "%s" & %s', state, offence), column = value)
+  }
+  locations <- dplyr::bind_rows(locations)
+  missing <- setdiff(ids, locations$id)
+  # Table 9 footnote (r) names Victoria's burglary data but has no marker
+  # in the source sheet. Attach it to the row it describes.
+  if (sheet == "Table 9" && "r" %in% missing) {
+    locations <- dplyr::bind_rows(locations, tibble::tibble(
+      id = "r",
+      row = 'state == "Victoria" & division == "Burglary"',
+      column = value
+    ))
+    missing <- setdiff(missing, "r")
+  }
+  if (length(missing)) stop("Unlocated footnotes in ", sheet, ": ", toString(missing))
+
+  notes <- dplyr::left_join(notes, locations, by = "id", relationship = "many-to-many")
+  # Unlettered notes are table-wide, except the count table's definition of
+  # a victim, which describes the number measure.
+  notes$column[is.na(notes$id) & grepl("^The definition of a victim", notes$text)] <- value
+  notes$scope <- dplyr::case_when(
+    !is.na(notes$row) & !is.na(notes$column) ~ "cell",
+    !is.na(notes$row) ~ "row",
+    !is.na(notes$column) ~ "column",
+    .default = "table"
+  )
+  dplyr::distinct(notes[c("id", "text", "scope", "row", "column")])
+}
+
 read_victims_state_table <- function(path, sheet, value) {
   raw <- as.matrix(readxl::read_excel(
     path, sheet = sheet, col_names = FALSE, col_types = "text",
@@ -92,22 +173,34 @@ read_victims_state_table <- function(path, sheet, value) {
       anyDuplicated(result[keys])) {
     stop("Unexpected ", sheet, " dimensions or duplicate observations")
   }
-  result
+  list(data = result, notes = victims_state_notes(raw, sheet, value, indent, footnotes))
 }
 
 tidy_victims_state <- function(path = get_victims_state_file()) {
   counts <- read_victims_state_table(path, "Table 9", "number")
   rates <- read_victims_state_table(path, "Table 10", "rate")
   keys <- c("year", "state", "division", "subdivision")
-  if (nrow(dplyr::anti_join(rates, counts, by = keys, na_matches = "na")) > 0L) {
+  if (nrow(dplyr::anti_join(rates$data, counts$data, by = keys, na_matches = "na")) > 0L) {
     stop("Table 10 contains offence categories absent from Table 9")
   }
-  data <- dplyr::left_join(counts, rates, by = keys, na_matches = "na") |>
+  data <- dplyr::left_join(counts$data, rates$data, by = keys, na_matches = "na") |>
     dplyr::mutate(rate = round(rate, 1))
+
+  # Letter ids restart in Table 10. Reuse the Table 9 id when the wording is
+  # the same; distinguish rate-only notes from differently worded count notes.
+  note_key <- function(x) trimws(gsub("[.[:space:]]+", " ", x))
+  common <- match(note_key(rates$notes$text), note_key(counts$notes$text))
+  shared <- !is.na(common) & !is.na(rates$notes$id)
+  rates$notes$id[shared] <- counts$notes$id[common[shared]]
+  rates$notes$text[shared] <- counts$notes$text[common[shared]]
+  rates$notes$id[!shared & !is.na(rates$notes$id)] <-
+    paste0("rate-", rates$notes$id[!shared & !is.na(rates$notes$id)])
+  notes <- dplyr::distinct(dplyr::bind_rows(counts$notes, rates$notes))
   abs_table(
     data,
     title = "Tables 9-10 Victims and victimisation rates, Selected offences by states and territories, 1993–2025",
-    source = paste0("Recorded Crime – Victims, 2025 (", basename(path), ")")
+    source = paste0("Recorded Crime – Victims, 2025 (", basename(path), ")"),
+    notes = notes
   )
 }
 

@@ -33,10 +33,10 @@ pak::pak("numbats/ozcrime")
 
 ## ABS tables with footnotes
 
-The offenders datasets are `abs_table` objects: tibbles that also carry
-the title, source and footnotes of the original ABS table. Each footnote
-records the rows and columns it applies to. `victims_state` uses the same
-class for its title and source, but does not include footnotes.
+The offenders and victims datasets are `abs_table` objects: tibbles that
+also carry the title, source and footnotes of the original ABS tables. Each
+footnote records the rows and columns it applies to. `victims_state`
+combines footnotes from its two source tables.
 
 ``` r
 library(ozcrime)

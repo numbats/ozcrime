@@ -39,16 +39,21 @@ murder and manslaughter breakdowns), assault, sexual assault and
 kidnapping/abduction. Other Table 9 offence categories have no rate in
 this dataset. Rates are published to one decimal place. The ABS randomly
 adjusts cells to protect confidentiality, so components may not sum to
-division totals. The source tables also contain footnotes on breaks in
-series and differences in state reporting practices; consult them when
-comparing years or jurisdictions. The table's title and source are stored
-with the data; the footnotes are not included.
+division totals. Footnotes from both source tables are stored with the
+data, together with the rows and columns each applies to: see
+\code{show_notes(victims_state)}. Shared notes use their Table 9 marker; a
+rate-only note uses an id prefixed with \verb{rate-}. Table 9 footnote (r) has no
+visible marker in the workbook and is attached to Victoria's burglary rows
+based on its text. Table 10 places a Victoria extraction note on the Assault
+row although its text mentions sexual assault; its source location is
+retained. Consult the notes when comparing years or jurisdictions.
 }
 \examples{
 victims_state
+show_notes(victims_state)
 subset(victims_state, year == 2025 & state == "Victoria")
 }
 \seealso{
-\link{abs_table} for the class and its print method.
+\code{\link[=show_notes]{show_notes()}} for the footnotes, and \link{abs_table} for the class.
 }
 \keyword{datasets}
