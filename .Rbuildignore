@@ -3,3 +3,5 @@
 ^data-raw$
 README.qmd
 ^LICENSE\.md$
+^\.github$
+^_pkgdown.yml$
