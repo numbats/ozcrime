@@ -27,7 +27,7 @@ Description: Tidy datasets of Australian crime statistics
     Offence Classification (ANZSOC), 2011 and 2023, with concordances
     between them.
 License: MIT + file LICENSE
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
