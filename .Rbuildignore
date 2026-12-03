@@ -4,4 +4,4 @@
 README.qmd
 ^LICENSE\.md$
 ^\.github$
-^_pkgdown$
+^_pkgdown.yml$
