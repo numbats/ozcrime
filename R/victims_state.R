@@ -42,5 +42,21 @@
 #' @examples
 #' victims_state
 #' show_notes(victims_state)
-#' subset(victims_state, year == 2025 & state == "Victoria")
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE)
+#' library(dplyr, warn.conflicts = FALSE)
+#' # Victorian totals by offence in 2025
+#' victims_state |>
+#'   filter(year == 2025, state == "Victoria", is.na(subdivision))
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)
+#' library(ggplot2)
+#' # Sexual assault victimisation rates by state and territory
+#' victims_state |>
+#'   filter(division == "Sexual assault") |>
+#'   ggplot(aes(year, rate, colour = state)) +
+#'   geom_line() +
+#'   labs(
+#'     x = "Calendar year",
+#'     y = "Victims per 100,000",
+#'     colour = NULL
+#'   )
 "victims_state"

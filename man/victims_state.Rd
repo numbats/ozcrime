@@ -51,7 +51,25 @@ retained. Consult the notes when comparing years or jurisdictions.
 \examples{
 victims_state
 show_notes(victims_state)
-subset(victims_state, year == 2025 & state == "Victoria")
+\dontshow{if (requireNamespace("dplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+library(dplyr, warn.conflicts = FALSE)
+# Victorian totals by offence in 2025
+victims_state |>
+  filter(year == 2025, state == "Victoria", is.na(subdivision))
+\dontshow{\}) # examplesIf}
+\dontshow{if (requireNamespace("dplyr", quietly = TRUE) && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+library(ggplot2)
+# Sexual assault victimisation rates by state and territory
+victims_state |>
+  filter(division == "Sexual assault") |>
+  ggplot(aes(year, rate, colour = state)) +
+  geom_line() +
+  labs(
+    x = "Calendar year",
+    y = "Victims per 100,000",
+    colour = NULL
+  )
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=show_notes]{show_notes()}} for the footnotes, and \link{abs_table} for the class.
