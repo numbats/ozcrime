@@ -62,9 +62,10 @@ age_levels <- c(
 # each sex block with a row holding only the sex in x1; the other rows are age
 # groups. "np" (not published) becomes NA.
 tidy_victims_age <- function(
-  raw,
-  sex_labels = c("Males", "Females", "Persons")
+  raw
 ) {
+  sex_labels <- c("Males", "Females", "Persons")
+
   states <- c(
     NSW = "New South Wales",
     Vic. = "Victoria",
@@ -170,6 +171,8 @@ tidy_victims_age_notes <- function(notes) {
     select(id, text, scope, row, column)
 }
 
+victims$`Table 2`@notes
+
 table_11 <- victims$`Table 11`
 
 tidy_victims_table_11 <- tidy_victims_age(table_11)
@@ -180,6 +183,18 @@ victims_age_offence_sex_state <- abs_table(
   source = table_11@source,
   notes = tidy_victims_age_notes(table_11@notes)
 )
+
+distinct(anzsoc_codes_2023, division, .keep_all = TRUE)
+distinct(anzsoc_codes_2023, division)
+distinct(victims_age_offence_sex_state, offence)
+
+unique_anzsoc_codes <- distinct(anzsoc_codes_2023, division) |> pull()
+unique_victim_offence <- unique(victims_age_offence_sex_state$offence)
+
+unique_anzsoc_codes %in% unique_victim_offence
+
+unique(victims_age_offence_sex_state$offence) %in% unique_anzsoc_codes
+unique(victims_age_offence_sex_state$offence)
 
 victims_age_offence_sex_state |>
   left_join(
