@@ -25,6 +25,7 @@ pak::pak("numbats/ozcrime")
 | `offenders`             | Offenders by principal offence, sex and state, 2008--09 to 2024--25      |
 | `offenders_age`         | Offenders by age and sex, Australia, 2008--09 to 2024--25                |
 | `offenders_age_offence` | Offenders by principal offence and age, Australia, 2023--24 and 2024--25 |
+| `victims_state`         | Victim counts and available rates by offence and state, 1993--2025       |
 | `anzsoc_codes_2023`     | ANZSOC 2023 offence codes, with concordant 2011 codes                    |
 | `anzsoc_codes_2011`     | ANZSOC 2011 offence codes, with concordant 2023 codes                    |
 

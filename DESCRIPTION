@@ -17,13 +17,15 @@ Authors@R: c(
            comment = c(ORCID = "https://orcid.org/0000-0003-1460-8722"))
   )
 Description: Tidy datasets of Australian crime statistics
-    from the Australian Bureau of Statistics (ABS) publication
-    'Recorded Crime - Offenders', with offender counts and rates
-    by principal offence, sex, age and state or territory. The
-    datasets are tibbles that keep the title, source and footnotes
-    of the original ABS tables. Also includes lookup tables for
-    the Australian and New Zealand Standard Offence Classification
-    (ANZSOC), 2011 and 2023, with concordances between them.
+    from the Australian Bureau of Statistics (ABS) publications
+    'Recorded Crime - Offenders' and 'Recorded Crime - Victims'.
+    Includes offender counts and rates by principal offence, sex,
+    age and state or territory, and victim counts and available rates
+    by offence and state or territory. The offender datasets are tibbles
+    that keep the title, source and footnotes of the original ABS tables.
+    Also includes lookup tables for the Australian and New Zealand Standard
+    Offence Classification (ANZSOC), 2011 and 2023, with concordances
+    between them.
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8

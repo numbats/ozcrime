@@ -1,4 +1,4 @@
-# Rebuild data/victims_state.rda from Table 9 of Recorded Crime - Victims, 2025.
+# Rebuild data/victims_state.rda from Tables 9 and 10 of Recorded Crime - Victims, 2025.
 # Run from the package root: Rscript data-raw/victims_state.R
 # The workbook is normally kept at data-raw/victims/ and ignored by Git.
 
@@ -19,7 +19,7 @@ get_victims_state_file <- function(path = victims_state_file) {
 
 # Excel cell alignment distinguishes offence subdivisions from their parent
 # divisions; readxl does not expose that formatting.
-victims_state_indents <- function(path, n_rows) {
+victims_state_indents <- function(path, sheet, n_rows) {
   styles <- xml2::read_xml(unz(path, "xl/styles.xml"))
   xfs <- xml2::xml_find_all(styles, ".//*[local-name()='cellXfs']/*[local-name()='xf']")
   indents <- vapply(xfs, function(x) {
@@ -27,9 +27,10 @@ victims_state_indents <- function(path, n_rows) {
     value <- xml2::xml_attr(alignment, "indent")
     if (is.na(value)) 0L else as.integer(value)
   }, integer(1))
-  sheet <- xml2::read_xml(unz(path, "xl/worksheets/sheet2.xml"))
+  sheet_index <- match(sheet, readxl::excel_sheets(path))
+  sheet_xml <- xml2::read_xml(unz(path, paste0("xl/worksheets/sheet", sheet_index, ".xml")))
   cells <- xml2::xml_find_all(
-    sheet, ".//*[local-name()='sheetData']/*[local-name()='row']/*[local-name()='c']"
+    sheet_xml, ".//*[local-name()='sheetData']/*[local-name()='row']/*[local-name()='c']"
   )
   refs <- xml2::xml_attr(cells, "r")
   first_column <- grepl("^A[0-9]+$", refs)
@@ -42,21 +43,21 @@ victims_state_indents <- function(path, n_rows) {
   result
 }
 
-tidy_victims_state <- function(path = get_victims_state_file()) {
+read_victims_state_table <- function(path, sheet, value) {
   raw <- as.matrix(readxl::read_excel(
-    path, sheet = "Table 9", col_names = FALSE, col_types = "text",
+    path, sheet = sheet, col_names = FALSE, col_types = "text",
     .name_repair = "minimal"
   ))
   if (unname(raw[3, 1]) != "Recorded Crime – Victims, 2025") {
     stop("Expected the Recorded Crime - Victims, 2025 workbook")
   }
   footnotes <- match("Footnotes", raw[, 1])
-  if (is.na(footnotes)) stop("Table 9 has no Footnotes marker")
-  indent <- victims_state_indents(path, nrow(raw))
+  if (is.na(footnotes)) stop(sheet, " has no Footnotes marker")
+  indent <- victims_state_indents(path, sheet, nrow(raw))
   strip_notes <- function(x) trimws(gsub("\\s*\\([a-z]{1,2}\\)", "", x))
   years <- as.integer(strip_notes(raw[5, -1]))
-  if (length(years) != 33L || !identical(range(years), c(1993L, 2025L))) {
-    stop("Unexpected calendar-year headers in Table 9")
+  if (length(years) != 33L || !identical(years, 1993:2025)) {
+    stop("Unexpected calendar-year headers in ", sheet)
   }
 
   rows <- list()
@@ -72,21 +73,34 @@ tidy_victims_state <- function(path = get_victims_state_file()) {
     if (indent[r] == 0L) division <- label
     subdivision <- if (indent[r] > 0L) label else NA_character_
     values <- raw[r, -1]
-    number <- suppressWarnings(as.numeric(values))
-    invalid <- is.na(number) & !is.na(values) & !values %in% c("np", "na")
-    if (any(invalid)) stop("Unexpected count in Table 9 row ", r)
+    measure <- suppressWarnings(as.numeric(values))
+    invalid <- is.na(measure) & !is.na(values) & !values %in% c("np", "na")
+    if (any(invalid)) stop("Unexpected value in ", sheet, " row ", r)
     rows[[length(rows) + 1L]] <- tibble::tibble(
       year = years, state = state, division = division,
-      subdivision = subdivision, number = number
+      subdivision = subdivision, !!value := measure
     )
   }
-  victims_state <- dplyr::bind_rows(rows)
-  if (nrow(victims_state) != 4224L ||
-      anyNA(victims_state[c("year", "state", "division")]) ||
-      anyDuplicated(victims_state[c("year", "state", "division", "subdivision")])) {
-    stop("Unexpected Table 9 dimensions or duplicate observations")
+  result <- dplyr::bind_rows(rows)
+  expected_rows <- if (sheet == "Table 9") 4224L else 1848L
+  keys <- c("year", "state", "division", "subdivision")
+  if (nrow(result) != expected_rows ||
+      anyNA(result[c("year", "state", "division")]) ||
+      anyDuplicated(result[keys])) {
+    stop("Unexpected ", sheet, " dimensions or duplicate observations")
   }
-  victims_state
+  result
+}
+
+tidy_victims_state <- function(path = get_victims_state_file()) {
+  counts <- read_victims_state_table(path, "Table 9", "number")
+  rates <- read_victims_state_table(path, "Table 10", "rate")
+  keys <- c("year", "state", "division", "subdivision")
+  if (nrow(dplyr::anti_join(rates, counts, by = keys, na_matches = "na")) > 0L) {
+    stop("Table 10 contains offence categories absent from Table 9")
+  }
+  dplyr::left_join(counts, rates, by = keys, na_matches = "na") |>
+    dplyr::mutate(rate = round(rate, 1))
 }
 
 write_victims_state <- function(path = get_victims_state_file(), output = "data/victims_state.rda") {
