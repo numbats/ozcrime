@@ -2,41 +2,64 @@ Package: ozcrime
 Title: Tidy Australian Crime Data
 Version: 0.0.0.9000
 Authors@R: c(
-    person("James", "Goldie", role = "aut",
-           comment = c(ORCID = "https://orcid.org/0000-0002-5024-6207")),
-    person("Ben", "Harrap", role = "aut",
-           comment = c(ORCID = "https://orcid.org/0000-0002-0889-6214")),
-    person("Rob", "Hyndman", role = "aut",
-           comment = c(ORCID = "https://orcid.org/0000-0002-2140-5352")),
-    person("Fonti", "Kar", role = "aut",
-           comment = c(ORCID = "https://orcid.org/0000-0002-2760-3974")),
-    person("Michael", "Lydeamore", role = "aut",
-           comment = c(ORCID = "https://orcid.org/0000-0001-6515-827X")),
-    person("Jesper", "Sidhu", role = "aut"),
-    person("Nicholas", "Tierney", , "nicholas.tierney@gmail.com", role = c("aut", "cre"),
-           comment = c(ORCID = "https://orcid.org/0000-0003-1460-8722"))
+    person(
+      given = "James", 
+      family = "Goldie", 
+      role = "aut",
+      comment = c(ORCID = "0000-0002-5024-6207")
+      ),
+    person(
+      given = "Ben", 
+      family = "Harrap", 
+      role = "aut",
+      comment = c(ORCID = "0000-0002-0889-6214")
+      ),
+    person(
+      given = "Rob", 
+      family = "Hyndman", 
+      role = "aut",
+      comment = c(ORCID = "0000-0002-2140-5352")
+      ),
+    person(
+      given = "Fonti", 
+      family = "Kar", 
+      role = "aut",
+      comment = c(ORCID = "0000-0002-2760-3974")
+      ),
+    person(
+      given = "Michael", 
+      family = "Lydeamore", 
+      role = "aut",
+      comment = c(ORCID = "0000-0001-6515-827X")
+      ),
+    person(
+      given = "Jesper", 
+      family = "Sidhu", 
+      role = "aut"
+      ),
+    person(
+      given = "Nicholas", 
+      family = "Tierney",
+      email = "nicholas.tierney@gmail.com", 
+      role = c("aut", "cre"),
+      comment = c(ORCID = "0000-0003-1460-8722")
+      )
   )
-Description: Tidy datasets of Australian crime statistics
-    from the Australian Bureau of Statistics (ABS) publications
-    'Recorded Crime - Offenders' and 'Recorded Crime - Victims'.
-    Includes offender counts and rates by principal offence, sex,
-    age and state or territory, and victim counts and available rates
-    by offence and state or territory. The statistical datasets are tibbles
-    that keep their title, source and footnotes from the original ABS tables.
-    Also includes lookup tables for the Australian and New Zealand Standard
-    Offence Classification (ANZSOC), 2011 and 2023, with concordances
-    between them.
+Description: Tidy datasets of Australian crime statistics from the
+    Australian Bureau of Statistics (ABS) publication 'Recorded Crime -
+    Offenders', with offender counts and rates by principal offence, sex,
+    age and state or territory. The datasets are tibbles that keep the
+    title, source and footnotes of the original ABS tables. Also includes
+    lookup tables for the Australian and New Zealand Standard Offence
+    Classification (ANZSOC), 2011 and 2023, with concordances between
+    them.
 License: MIT + file LICENSE
-Config/roxygen2/version: 8.1.2
-Encoding: UTF-8
-Language: en-GB
-Roxygen: list(markdown = TRUE)
+URL: https://numbats.github.io/ozcrime/
 Depends: 
     R (>= 4.1)
-LazyData: true
 Imports:
-    S7,
-    tibble
+    S7 (>= 1.0.0),
+    tibble (>= 3.3.1)
 Suggests:
     dplyr,
     ggplot2,
@@ -44,6 +67,11 @@ Suggests:
     rmarkdown,
     scales,
     testthat (>= 3.0.0)
-VignetteBuilder: knitr
+VignetteBuilder: 
+    knitr
+Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
-URL: https://jimjam-slam.github.io/ozcrime/
+Encoding: UTF-8
+Language: en-GB
+LazyData: true
+Roxygen: list(markdown = TRUE)
