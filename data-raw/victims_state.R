@@ -49,7 +49,7 @@ victims_state_indents <- function(path, sheet, n_rows) {
 # Keep the source wording and the location of each lettered marker, then
 # translate sheet locations into conditions on the tidy columns. As with the
 # offenders tables, one footnote can have several locations.
-victims_state_notes <- function(raw, sheet, value, indent, footnotes) {
+victims_state_notes <- function(raw, sheet, value, indent, footnotes, divisions) {
   footer <- raw[(footnotes + 1L):nrow(raw), 1]
   footer <- footer[!is.na(footer) & !grepl("^©", footer)]
   lead <- "^\\(([a-z]{1,2})\\)"
@@ -70,6 +70,15 @@ victims_state_notes <- function(raw, sheet, value, indent, footnotes) {
       locations[[length(locations) + 1L]] <<- tibble::tibble(id, row, column)
     }
   }
+  # Table 10 contains only a subset of the Table 9 offences. Its year and
+  # state markers must not spill into the other offences after the join.
+  rate_scope <- if (value == "rate") {
+    sprintf('division %%in%% c(%s)',
+      paste(sprintf('"%s"', divisions), collapse = ", "))
+  }
+  scope_rate <- function(row) {
+    if (value == "rate") paste(row, "&", rate_scope) else row
+  }
 
   # Table 10 marks its title with the rate definition. Calendar-year markers
   # apply to that year's measure; state headings apply to all offences there.
@@ -78,14 +87,14 @@ victims_state_notes <- function(raw, sheet, value, indent, footnotes) {
   add_location(markers(raw[2, 1]), column = value)
   for (c in 2:ncol(raw)) {
     add_location(markers(raw[5, c]),
-      row = paste("year ==", strip_notes(raw[5, c])), column = value)
+      row = scope_rate(paste("year ==", strip_notes(raw[5, c]))), column = value)
   }
   state <- division <- NA_character_
   for (r in 6:(footnotes - 1L)) {
     label <- raw[r, 1]
     if (is.na(label) && !is.na(raw[r, 2])) {
       state <- strip_notes(raw[r, 2])
-      add_location(markers(raw[r, 2]), row = sprintf('state == "%s"', state),
+      add_location(markers(raw[r, 2]), row = scope_rate(sprintf('state == "%s"', state)),
         column = value)
       next
     }
@@ -173,7 +182,9 @@ read_victims_state_table <- function(path, sheet, value) {
       anyDuplicated(result[keys])) {
     stop("Unexpected ", sheet, " dimensions or duplicate observations")
   }
-  list(data = result, notes = victims_state_notes(raw, sheet, value, indent, footnotes))
+  list(data = result, notes = victims_state_notes(
+    raw, sheet, value, indent, footnotes, unique(result$division)
+  ))
 }
 
 tidy_victims_state <- function(path = get_victims_state_file()) {

@@ -65,3 +65,79 @@ test_that("victims_state retains and locates notes from both ABS tables", {
   expect_true(any(grepl("\\(a\\)\\(i\\)", printed)))
   expect_true(any(grepl("Rate per 100,000 persons", printed, fixed = TRUE)))
 })
+
+test_that("victims_state keeps its class and notes after tibble operations", {
+  x <- victims_state
+  for (result in list(
+    dplyr::filter(x, year == 2025),
+    dplyr::select(x, year, state, division, number),
+    x[1, ]
+  )) {
+    expect_true(S7::S7_inherits(result, abs_table))
+    expect_identical(result@title, x@title)
+    expect_identical(show_notes(result), show_notes(x))
+  }
+})
+
+test_that("printing victims_state places year and offence markers on the right rows", {
+  x <- dplyr::filter(victims_state,
+    state == "New South Wales", division == "Homicide",
+    is.na(subdivision), year %in% c(1998L, 1999L)
+  )
+  plain <- capture.output(print(x, width = Inf))
+  expect_identical(plain[1], x@title)
+  expect_false(any(grepl("rate\\(rate-a\\)|\\(a\\)|\\(i\\)|np = not published", plain)))
+
+  annotated <- capture.output(print(x, show_notes = TRUE, width = Inf))
+  row_1998 <- grep("^1\\s+1998 ", annotated, value = TRUE)
+  row_1999 <- grep("^2\\s+1999 ", annotated, value = TRUE)
+  expect_length(row_1998, 1L)
+  expect_length(row_1999, 1L)
+  expect_match(row_1998, "(i)", fixed = TRUE)
+  expect_no_match(row_1998, "(a)", fixed = TRUE)
+  expect_match(row_1999, "(a)(i)", fixed = TRUE)
+  expect_true(any(grepl("rate(rate-a)", annotated, fixed = TRUE)))
+  expect_equal(sum(grepl("^\\(i\\) Homicide excludes", annotated)), 1L)
+
+  count_only <- capture.output(print(
+    dplyr::select(x, year, state, division, number),
+    show_notes = TRUE, width = Inf
+  ))
+  expect_false(any(grepl("rate(rate-a)", count_only, fixed = TRUE)))
+  expect_match(grep("^2\\s+1999 ", count_only, value = TRUE), "(a)(i)", fixed = TRUE)
+})
+
+test_that("printing victims_state respects state, subdivision and measure scope", {
+  burglary <- dplyr::filter(victims_state,
+    year == 2025L, division == "Burglary", is.na(subdivision),
+    state %in% c("New South Wales", "Victoria")
+  )
+  out <- capture.output(print(burglary, show_notes = TRUE, width = Inf))
+  nsw <- grep("^1\\s+2025 New South Wales", out, value = TRUE)
+  victoria <- grep("^2\\s+2025 Victoria", out, value = TRUE)
+  expect_length(nsw, 1L)
+  expect_length(victoria, 1L)
+  expect_no_match(nsw, "(r)", fixed = TRUE)
+  expect_match(victoria, "(r)", fixed = TRUE)
+
+  # Table 10 has no burglary rows. Its year and state markers cannot apply
+  # after the count and rate tables are joined.
+  rate_only <- dplyr::select(dplyr::filter(burglary,
+    state == "Victoria"), year, state, division, rate)
+  rate_out <- capture.output(print(rate_only, show_notes = TRUE, width = Inf))
+  expect_true(any(grepl("rate(rate-a)", rate_out, fixed = TRUE)))
+  expect_false(any(grepl("notes", rate_out[1:5], fixed = TRUE)))
+  expect_false(grepl("\\([a-z]+\\)", grep("^1\\s+2025", rate_out, value = TRUE)))
+
+  nt <- dplyr::select(dplyr::filter(victims_state,
+    year == 2025L, state == "Northern Territory", division == "Burglary"
+  ), year, state, division, subdivision, number)
+  nt_out <- local({
+    old_options <- options(width = 120)
+    on.exit(options(old_options))
+    capture.output(print(nt, show_notes = TRUE))
+  })
+  nt_rows <- grep("^[1-3]\\s+2025", nt_out, value = TRUE)
+  expect_length(nt_rows, 3L)
+  expect_true(all(grepl("(ab)", nt_rows, fixed = TRUE)))
+})
