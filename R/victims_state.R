@@ -5,13 +5,15 @@
 #' where published in Table 10 of the ABS publication *Recorded Crime -
 #' Victims, 2025*.
 #'
-#' @format An [abs_table] (a tibble) with 4,224 rows and 6 columns:
+#' @format An [abs_table] (a tibble) with 4,224 rows and 7 columns:
 #' \describe{
 #'   \item{year}{Integer calendar year.}
 #'   \item{state}{State or territory name.}
-#'   \item{division}{Selected offence category from the ABS table.}
-#'   \item{subdivision}{Offence breakdown within `division`, where supplied;
-#'     `NA` for division totals.}
+#'   \item{division}{Two-digit ANZSOC 2023 division code containing the
+#'     selected offence category. Several categories share a code.}
+#'   \item{offence}{Selected offence category label from the ABS table.}
+#'   \item{subdivision}{Offence breakdown within `offence`, where supplied;
+#'     `NA` for offence totals.}
 #'   \item{number}{Number of victims from Table 9; `NA` where not published or
 #'     not applicable.}
 #'   \item{rate}{Victims per 100,000 persons in the state or territory from
@@ -24,7 +26,9 @@
 #' kidnapping/abduction. Other Table 9 offence categories have no rate in
 #' this dataset. Rates are published to one decimal place. The ABS randomly
 #' adjusts cells to protect confidentiality, so components may not sum to
-#' division totals. Footnotes from both source tables are stored with the
+#' offence totals. The ABS offence labels are matched to their containing
+#' ANZSOC 2023 division; for example, both robbery and blackmail/other
+#' extortion have code `05`. Footnotes from both source tables are stored with the
 #' data, together with the rows and columns each applies to: see
 #' `show_notes(victims_state)`. Shared notes use their Table 9 marker; a
 #' rate-only note uses an id prefixed with `rate-`. Table 9 footnote (r) has no
@@ -51,7 +55,7 @@
 #' library(ggplot2)
 #' # Sexual assault victimisation rates by state and territory
 #' victims_state |>
-#'   filter(division == "Sexual assault") |>
+#'   filter(offence == "Sexual assault") |>
 #'   ggplot(aes(year, rate, colour = state)) +
 #'   geom_line() +
 #'   labs(

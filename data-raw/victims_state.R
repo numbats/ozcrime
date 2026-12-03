@@ -73,7 +73,7 @@ victims_state_notes <- function(raw, sheet, value, indent, footnotes, divisions)
   # Table 10 contains only a subset of the Table 9 offences. Its year and
   # state markers must not spill into the other offences after the join.
   rate_scope <- if (value == "rate") {
-    sprintf('division %%in%% c(%s)',
+    sprintf('offence %%in%% c(%s)',
       paste(sprintf('"%s"', divisions), collapse = ", "))
   }
   scope_rate <- function(row) {
@@ -102,9 +102,9 @@ victims_state_notes <- function(raw, sheet, value, indent, footnotes, divisions)
     label <- strip_notes(label)
     if (indent[r] == 0L) division <- label
     offence <- if (indent[r] > 0L) {
-      sprintf('division == "%s" & !is.na(subdivision) & subdivision == "%s"', division, label)
+      sprintf('offence == "%s" & !is.na(subdivision) & subdivision == "%s"', division, label)
     } else {
-      sprintf('division == "%s"', division)
+      sprintf('offence == "%s"', division)
     }
     add_location(markers(raw[r, 1]),
       row = sprintf('state == "%s" & %s', state, offence), column = value)
@@ -116,7 +116,7 @@ victims_state_notes <- function(raw, sheet, value, indent, footnotes, divisions)
   if (sheet == "Table 9" && "r" %in% missing) {
     locations <- dplyr::bind_rows(locations, tibble::tibble(
       id = "r",
-      row = 'state == "Victoria" & division == "Burglary"',
+      row = 'state == "Victoria" & offence == "Burglary"',
       column = value
     ))
     missing <- setdiff(missing, "r")
@@ -195,7 +195,39 @@ tidy_victims_state <- function(path = get_victims_state_file()) {
     stop("Table 10 contains offence categories absent from Table 9")
   }
   data <- dplyr::left_join(counts$data, rates$data, by = keys, na_matches = "na") |>
-    dplyr::mutate(rate = round(rate, 1))
+    dplyr::mutate(rate = round(rate, 1)) |>
+    dplyr::rename(offence = division)
+
+  # ABS victim categories do not all coincide with ANZSOC 2023 divisions.
+  # Match each source label to its containing division in the lookup table.
+  offence_divisions <- tibble::tribble(
+    ~offence, ~anzsoc_division,
+    "Homicide", "Homicide",
+    "Assault", "Assault",
+    "Sexual assault", "Sexual offences",
+    "Kidnapping/abduction", "Harm or endanger persons",
+    "Robbery", "Robbery, blackmail, and extortion",
+    "Blackmail/other extortion", "Robbery, blackmail, and extortion",
+    "Burglary", "Burglary",
+    "Motor vehicle theft", "Theft",
+    "Other theft", "Theft"
+  )
+  division_codes <- anzsoc_codes_2023 |>
+    dplyr::transmute(anzsoc_division = division, division = substr(code, 1, 2)) |>
+    dplyr::distinct()
+  if (anyDuplicated(division_codes$anzsoc_division) ||
+      !setequal(data$offence, offence_divisions$offence)) {
+    stop("Victim offence categories do not match ANZSOC 2023 divisions")
+  }
+  data <- data |>
+    dplyr::left_join(offence_divisions, by = "offence") |>
+    dplyr::left_join(division_codes, by = "anzsoc_division") |>
+    dplyr::select(year, state, division, offence, subdivision, number, rate)
+  if (anyNA(data$division) || nrow(data) != nrow(counts$data)) {
+    stop("Could not match all victim offences to ANZSOC 2023 divisions: ",
+      toString(unique(data$offence[is.na(data$division)])),
+      "; rows: ", nrow(data), " (expected ", nrow(counts$data), ")")
+  }
 
   # Letter ids restart in Table 10. Reuse the Table 9 id when the wording is
   # the same; distinguish rate-only notes from differently worded count notes.
