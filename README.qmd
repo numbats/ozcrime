@@ -25,13 +25,14 @@ pak::pak("numbats/ozcrime")
 | `offenders`             | Offenders by principal offence, sex and state, 2008--09 to 2024--25      |
 | `offenders_age`         | Offenders by age and sex, Australia, 2008--09 to 2024--25                |
 | `offenders_age_offence` | Offenders by principal offence and age, Australia, 2023--24 and 2024--25 |
+| `victims_state`         | Victim counts and available rates by offence and state, 1993--2025       |
 | `anzsoc_codes_2023`     | ANZSOC 2023 offence codes, with concordant 2011 codes                    |
 | `anzsoc_codes_2011`     | ANZSOC 2011 offence codes, with concordant 2023 codes                    |
 
 ## ABS tables with footnotes
 
-The offenders datasets are `abs_table` objects: tibbles that also carry the title, source and footnotes of the original ABS table.
-Each footnote records the rows and columns it applies to.
+The offenders and victims datasets are `abs_table` objects: tibbles that also carry the title, source and footnotes of the original ABS tables.
+Each footnote records the rows and columns it applies to. `victims_state` combines footnotes from its two source tables.
 
 ```{r}
 #| label: print-table
