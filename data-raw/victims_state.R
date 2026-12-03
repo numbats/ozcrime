@@ -2,6 +2,9 @@
 # Run from the package root: Rscript data-raw/victims_state.R
 # The workbook is normally kept at data-raw/victims/ and ignored by Git.
 
+# Load the package's abs_table class and print method before rebuilding data.
+pkgload::load_all(".", quiet = TRUE)
+
 victims_state_file <- file.path(
   "data-raw", "victims",
   "2. Victims of crime, states and territories (Tables 9 to 16).xlsx"
@@ -99,8 +102,13 @@ tidy_victims_state <- function(path = get_victims_state_file()) {
   if (nrow(dplyr::anti_join(rates, counts, by = keys, na_matches = "na")) > 0L) {
     stop("Table 10 contains offence categories absent from Table 9")
   }
-  dplyr::left_join(counts, rates, by = keys, na_matches = "na") |>
+  data <- dplyr::left_join(counts, rates, by = keys, na_matches = "na") |>
     dplyr::mutate(rate = round(rate, 1))
+  abs_table(
+    data,
+    title = "Tables 9-10 Victims and victimisation rates, Selected offences by states and territories, 1993–2025",
+    source = paste0("Recorded Crime – Victims, 2025 (", basename(path), ")")
+  )
 }
 
 write_victims_state <- function(path = get_victims_state_file(), output = "data/victims_state.rda") {

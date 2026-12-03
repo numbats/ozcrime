@@ -3,6 +3,14 @@ test_that("victims_state combines counts and published rates by offence", {
   keys <- c("year", "state", "division", "subdivision")
   expect_named(x, c(keys, "number", "rate"))
   expect_s3_class(x, "tbl_df")
+  expect_true(S7::S7_inherits(x, abs_table))
+  expect_identical(
+    x@title,
+    "Tables 9-10 Victims and victimisation rates, Selected offences by states and territories, 1993–2025"
+  )
+  expect_match(x@source, "Recorded Crime – Victims, 2025", fixed = TRUE)
+  expect_equal(nrow(show_notes(x)), 0L)
+  expect_identical(capture.output(print(x))[1], x@title)
   expect_equal(nrow(x), 4224L)
   expect_identical(sort(unique(x$year)), 1993:2025)
   expect_equal(length(unique(x$state)), 8L)

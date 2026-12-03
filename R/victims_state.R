@@ -5,7 +5,7 @@
 #' where published in Table 10 of the ABS publication *Recorded Crime -
 #' Victims, 2025*.
 #'
-#' @format A tibble with 4,224 rows and 6 columns:
+#' @format An [abs_table] (a tibble) with 4,224 rows and 6 columns:
 #' \describe{
 #'   \item{year}{Integer calendar year.}
 #'   \item{state}{State or territory name.}
@@ -26,7 +26,10 @@
 #' adjusts cells to protect confidentiality, so components may not sum to
 #' division totals. The source tables also contain footnotes on breaks in
 #' series and differences in state reporting practices; consult them when
-#' comparing years or jurisdictions.
+#' comparing years or jurisdictions. The table's title and source are stored
+#' with the data; the footnotes are not included.
+#'
+#' @seealso [abs_table] for the class and its print method.
 #'
 #' @source Australian Bureau of Statistics, *Recorded Crime - Victims, 2025*,
 #'   Tables 9 and 10 (data cube "2. Victims of crime, states and territories").

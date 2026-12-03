@@ -5,7 +5,7 @@
 \alias{victims_state}
 \title{Victims of selected offences by state and territory}
 \format{
-A tibble with 4,224 rows and 6 columns:
+An \link{abs_table} (a tibble) with 4,224 rows and 6 columns:
 \describe{
 \item{year}{Integer calendar year.}
 \item{state}{State or territory name.}
@@ -41,10 +41,14 @@ this dataset. Rates are published to one decimal place. The ABS randomly
 adjusts cells to protect confidentiality, so components may not sum to
 division totals. The source tables also contain footnotes on breaks in
 series and differences in state reporting practices; consult them when
-comparing years or jurisdictions.
+comparing years or jurisdictions. The table's title and source are stored
+with the data; the footnotes are not included.
 }
 \examples{
 victims_state
 subset(victims_state, year == 2025 & state == "Victoria")
+}
+\seealso{
+\link{abs_table} for the class and its print method.
 }
 \keyword{datasets}
