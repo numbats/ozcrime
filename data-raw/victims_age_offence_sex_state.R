@@ -171,11 +171,32 @@ tidy_victims_age_notes <- function(notes) {
     select(id, text, scope, row, column)
 }
 
-victims$`Table 2`@notes
+# ANZSOC 2023 division of each offence. The offence names don't match the
+# division names in anzsoc_codes_2023, so the link comes from "Data collection
+# > Scope" in the ABS methodology:
+# https://www.abs.gov.au/methodologies/recorded-crime-victims-methodology/2025
+# Robbery (subdivision 051) and blackmail/other extortion (052) share division
+# 05, sexual assault is subdivisions 031 and 032, kidnapping/abduction is 042,
+# and homicide excludes driving causing death (0132). These are 2023 codes:
+# the `division` column of `offenders` uses ANZSOC 2011.
+offence_division_2023 <- tribble(
+  ~offence                    , ~division_2023 ,
+  "Homicide"                  , "01"           ,
+  "Assault"                   , "02"           ,
+  "Sexual assault"            , "03"           ,
+  "Kidnapping/abduction"      , "04"           ,
+  "Robbery"                   , "05"           ,
+  "Blackmail/other extortion" , "05"
+)
 
 table_11 <- victims$`Table 11`
 
-tidy_victims_table_11 <- tidy_victims_age(table_11)
+tidy_victims_table_11 <- tidy_victims_age(table_11) |>
+  left_join(offence_division_2023, by = "offence") |>
+  relocate(division_2023, .before = offence) |>
+  filter(
+    age != "18+"
+  )
 
 victims_age_offence_sex_state <- abs_table(
   tidy_victims_table_11,
@@ -184,26 +205,8 @@ victims_age_offence_sex_state <- abs_table(
   notes = tidy_victims_age_notes(table_11@notes)
 )
 
-distinct(anzsoc_codes_2023, division, .keep_all = TRUE)
-distinct(anzsoc_codes_2023, division)
-distinct(victims_age_offence_sex_state, offence)
-
-unique_anzsoc_codes <- distinct(anzsoc_codes_2023, division) |> pull()
-unique_victim_offence <- unique(victims_age_offence_sex_state$offence)
-
-unique_anzsoc_codes %in% unique_victim_offence
-
-unique(victims_age_offence_sex_state$offence) %in% unique_anzsoc_codes
-unique(victims_age_offence_sex_state$offence)
-
-victims_age_offence_sex_state |>
-  left_join(
-    anzsoc_codes_2023,
-    by = join_by(offence == division)
-  ) |>
-  View()
-
 stopifnot(
+  !anyNA(victims_age_offence_sex_state$division_2023),
   !anyDuplicated(select(
     victims_age_offence_sex_state,
     state,
@@ -212,3 +215,5 @@ stopifnot(
     age
   ))
 )
+
+victims_age_offence_sex_state
